@@ -1,36 +1,64 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Bento Cafe
 
-## Getting Started
+A cinematic, single-page site for a Japanese omakase & teishoku restaurant in
+Vancouver, with a lightweight admin CMS backed by Supabase.
 
-First, run the development server:
+- **Framework:** Next.js 16 (App Router) + React 19
+- **Styling:** Tailwind CSS v4
+- **Motion:** `motion` + `lenis` smooth scroll
+- **Content store:** Supabase (`site_content` table, `jsonb` values)
+- **Admin auth:** signed HTTP-only cookie (HMAC-SHA256)
+
+## Getting started
 
 ```bash
+npm install
+cp .env.example .env.local   # then fill in the values
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. The admin panel is at `/admin`
+(default login `admin` / value of `ADMIN_PASS`).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Environment variables
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variable                    | Required | Description                                            |
+| --------------------------- | -------- | ------------------------------------------------------ |
+| `ADMIN_USER`                | yes      | Admin panel username.                                  |
+| `ADMIN_PASS`                | yes      | Admin panel password.                                  |
+| `AUTH_SECRET`               | yes\*    | Secret for signing session cookies. `openssl rand -hex 32`. Required in production. |
+| `SUPABASE_URL`              | yes      | Supabase project URL.                                  |
+| `SUPABASE_SERVICE_ROLE_KEY` | yes      | Server-side service role key (secret).                 |
 
-## Learn More
+\* In production the app refuses to start a session without `AUTH_SECRET`.
 
-To learn more about Next.js, take a look at the following resources:
+The site runs on built-in default content if Supabase is not configured, but
+admin edits cannot be saved until `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`
+are present.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Database setup
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Run the migration in `supabase/migrations/` against your project (Supabase SQL
+editor or CLI). It creates a single `site_content` table with RLS enabled and
+**no policies** — all reads and writes go through the server using the service
+role key; anonymous access is fully closed.
 
-## Deploy on Vercel
+On the first successful admin login, missing content rows are seeded
+automatically from the built-in defaults.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Deploying to Vercel
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Push the repo to GitHub and import it in Vercel.
+2. Add all environment variables above in **Project → Settings → Environment
+   Variables** (Production + Preview).
+3. Deploy. The build command is the default `next build`.
+
+## Security notes
+
+- Session cookies are `httpOnly`, `sameSite=lax`, and `secure` in production.
+- Login is rate-limited (5 attempts / 15 min per IP).
+- Credential and cookie-signature checks are constant-time.
+- Security headers (HSTS, `X-Frame-Options`, `X-Content-Type-Options`,
+  `Referrer-Policy`, `Permissions-Policy`) are set in `next.config.ts`.
+- `/admin` is disallowed in `robots.txt` and marked `noindex`.
+- The Supabase service role key is only ever read on the server.
