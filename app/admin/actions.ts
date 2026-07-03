@@ -72,6 +72,13 @@ export async function loginAction(
     return { error: "Invalid username or password." };
   }
 
+  if (!process.env.AUTH_SECRET?.trim()) {
+    return {
+      error:
+        "AUTH_SECRET is not configured on the server. Add it in Vercel environment variables and redeploy.",
+    };
+  }
+
   attempts.delete(ip);
   await setSessionCookie();
   await seedMissingContent();
