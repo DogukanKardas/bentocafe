@@ -62,3 +62,4 @@ automatically from the built-in defaults.
   `Referrer-Policy`, `Permissions-Policy`) are set in `next.config.ts`.
 - `/admin` is disallowed in `robots.txt` and marked `noindex`.
 - The Supabase service role key is only ever read on the server.
+# bentocafe
